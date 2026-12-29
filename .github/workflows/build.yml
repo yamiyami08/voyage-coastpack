@@ -2,6 +2,7 @@ name: build-coast-global
 # World coast pack in parts (tools/build_coastglobal.py). Which parts to build is in
 # run.json: change it and push to run. Parts already in the releases are skipped,
 # so a run that stops half way (time or minutes used up) can simply be started again.
+# With "patch": true the parts are counted inside patch_units.json (units to redo).
 
 on:
   workflow_dispatch:
@@ -22,6 +23,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       parts: ${{ steps.list.outputs.parts }}
+      name: ${{ steps.list.outputs.name }}
     steps:
       - uses: actions/checkout@v4
       - id: list
@@ -35,15 +37,17 @@ jobs:
           have=$(gh release view coast-z14 --json assets --jq '.assets[].name')
           have13=$(gh release view coast-z13 --json assets --jq '.assets[].name')
           have12=$(gh release view coast-z12 --json assets --jq '.assets[].name')
+          kind=$(jq -r 'if .patch then "patch" else "part" end' run.json)
+          echo "name=coast-$kind" >> "$GITHUB_OUTPUT"
           first=$(jq .first run.json)
           count=$(jq .count run.json)
           list=()
           for ((p = first; p < first + count; p++)); do
             if jq -e --argjson p "$p" '.skip | index($p)' run.json >/dev/null; then continue; fi
             # the .txt file is uploaded last: it marks a finished part
-            if grep -qx "$(printf 'coast-part%03d.txt' "$p")" <<<"$have" &&
-               grep -qx "$(printf 'coast-part%03d-z13.mbtiles' "$p")" <<<"$have13" &&
-               grep -qx "$(printf 'coast-part%03d-z12.mbtiles' "$p")" <<<"$have12"; then continue; fi
+            if grep -qx "$(printf 'coast-%s%03d.txt' "$kind" "$p")" <<<"$have" &&
+               grep -qx "$(printf 'coast-%s%03d-z13.mbtiles' "$kind" "$p")" <<<"$have13" &&
+               grep -qx "$(printf 'coast-%s%03d-z12.mbtiles' "$kind" "$p")" <<<"$have12"; then continue; fi
             list+=("$p")
           done
           echo "parts=$(printf '%s\n' "${list[@]}" | jq -Rsc 'split("\n") | map(select(length > 0) | tonumber)')" >> "$GITHUB_OUTPUT"
@@ -69,11 +73,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PART: ${{ matrix.part }}
+          NAME: ${{ needs.plan.outputs.name }}
         run: |
           df -h "$RUNNER_TEMP"
-          python tools/build_coastglobal.py build --part "$PART" --cache "$RUNNER_TEMP/s2" --out dist --jobs 2 \
+          extra=()
+          if [ "$NAME" = coast-patch ]; then extra=(--patch patch_units.json); fi
+          python tools/build_coastglobal.py build "${extra[@]}" --part "$PART" --cache "$RUNNER_TEMP/s2" --out dist --jobs 2 \
             2>&1 | tee run.log
-          name=$(printf 'coast-part%03d' "$PART")
+          name=$(printf '%s%03d' "$NAME" "$PART")
           tail -1 run.log > "$name.txt"
           gh release upload coast-z12 "dist/$name-z12.mbtiles" --clobber
           gh release upload coast-z13 "dist/$name-z13.mbtiles" --clobber
@@ -92,8 +99,8 @@ jobs:
           BUILD: ${{ needs.build.result }}
         run: |
           mkdir -p report txt
-          gh release download coast-z14 -R "$GITHUB_REPOSITORY" -p 'coast-part*.txt' -D txt || true
-          { echo "build $BUILD"; echo "commit $GITHUB_SHA"; date -u +%FT%TZ; cat txt/*.txt 2>/dev/null || true; } > report/report.txt
+          gh release download coast-z14 -R "$GITHUB_REPOSITORY" -p 'coast-pa*.txt' -D txt || true
+          { echo "build $BUILD"; echo "commit $GITHUB_SHA"; date -u +%FT%TZ; tail -n +1 txt/*.txt 2>/dev/null || true; } > report/report.txt
           cd report
           git init -q -b bot/report
           git config user.name github-actions

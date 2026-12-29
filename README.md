@@ -16,3 +16,10 @@ Copernicus Sentinel-2 Level-3 quarterly cloudless mosaics, read from the Source 
 re-projected, contrast-stretched and compressed to JPEG.
 
 For route planning overview only. Not for navigation.
+
+## Patch (units redone)
+
+`patch_units.json` lists units that the first build left empty or partly black because the ground near a UTM
+zone line is published under the neighbouring zone's name. With `"patch": true` in `run.json` the workflow
+builds them as `coast-patch000..002-z*.mbtiles` into the same releases. Put those files in the same folder as
+the parts; the program lays them over the parts.

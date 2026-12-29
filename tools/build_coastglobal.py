@@ -106,26 +106,49 @@ def part_count(units: list[Unit], size: int = PART_UNITS) -> int:
     return math.ceil(len(units) / size)
 
 
+ZONE_EDGE = 1.0     # degrees from a UTM zone line within which the neighbouring zone's squares are asked too
+
+
+def zone_square(zone: int, lon: float, lat: float) -> str | None:
+    """Name of the 100 km square that holds the point in the grid of ``zone`` (its own or the one next to it).
+    None when the point is too far outside that zone to have a column letter."""
+    from rasterio.warp import transform
+    xs, ys = transform("EPSG:4326", f"EPSG:{(32600 if lat >= 0 else 32700) + zone}", [lon], [lat])
+    column, row = int(xs[0] // 100_000), int(ys[0] // 100_000)
+    if not 1 <= column <= 8:
+        return None
+    letter = ("ABCDEFGH", "JKLMNPQR", "STUVWXYZ")[(zone - 1) % 3][column - 1]
+    band = "CDEFGHJKLMNPQRSTUVWX"[min(19, max(0, int((lat + 80) // 8)))]
+    return f"{zone:02d}{band}{letter}{'ABCDEFGHJKLMNPQRSTUV'[(row + (0 if zone % 2 else 5)) % 20]}"
+
+
 def unit_cells(unit: Unit) -> list[str]:
-    """100 km MGRS squares under the unit (3 x 3 sample points; a unit is 20 km at most)."""
+    """100 km MGRS squares under the unit (3 x 3 sample points; a unit is 20 km at most).
+
+    Near a zone line the mosaic often publishes the ground only under the neighbouring zone's name, so
+    those squares follow the point's own ones (the first source with data wins, pixel by pixel)."""
     import mgrs
     grid = mgrs.MGRS()
     x, y = unit
-    cells = []
+    own, beside = [], []
     for dy in (0.001, 0.5, 0.999):
         for dx in (0.001, 0.5, 0.999):
             lon, lat = coast.lonlat(x + dx, y + dy, UNIT_ZOOM)
-            if -80 <= lat <= 84:
-                cell = grid.toMGRS(float(lat), float(lon), MGRSPrecision=0)
-                if cell not in cells:
-                    cells.append(cell)
-    return cells
+            if not -80 <= lat <= 84:
+                continue
+            lon, lat = float(lon), float(lat)
+            own.append(grid.toMGRS(lat, lon, MGRSPrecision=0))
+            in_zone = (lon + 180) % 6
+            if min(in_zone, 6 - in_zone) < ZONE_EDGE:
+                zone = int((lon + 180) // 6) % 60 + 1
+                beside += [zone_square((zone - 1 + step) % 60 + 1, lon, lat) for step in (0, -1, 1)]
+    return list(dict.fromkeys(own + [c for c in beside if c]))
 
 
 class Squares:
     """The last few downloaded squares, open; older ones are closed and their files deleted."""
 
-    def __init__(self, cache: Path, keep: int = 6, year: int = YEAR, quarter: str = QUARTER):
+    def __init__(self, cache: Path, keep: int = 10, year: int = YEAR, quarter: str = QUARTER):
         self.cache, self.keep, self.year, self.quarter = cache, keep, year, quarter
         self.open: OrderedDict[str, tuple[list, tuple, list[Path]]] = OrderedDict()
         self.missing: set[str] = set()
@@ -230,14 +253,17 @@ def _work(unit: Unit):
 
 
 def build_part(units: list[Unit], part: int, total: int, cache: Path, out: Path, jobs: int = 1,
-               limit: int | None = None) -> dict:
-    """Write coast-part<nnn>-z14 / -z13 / -z12.mbtiles; -> summary of the run."""
+               limit: int | None = None, patch: bool = False) -> dict:
+    """Write coast-part<nnn>-z14 / -z13 / -z12.mbtiles; -> summary of the run.
+
+    ``patch``: ``units`` is a list of units to redo; the files are coast-patch<nnn>-z*.mbtiles and the
+    program lays them over the parts."""
     mine = units[part * PART_UNITS:(part + 1) * PART_UNITS][:limit]
     if not mine:
         raise SystemExit(f"part {part} does not exist (there are {total})")
     out.mkdir(parents=True, exist_ok=True)
-    extra = {"part": str(part), "parts": str(total)}
-    paths = {z: out / f"coast-part{part:03d}-z{z}.mbtiles" for z in LEVELS}
+    extra = {"patch": str(part)} if patch else {"part": str(part), "parts": str(total)}
+    paths = {z: out / f"coast-{'patch' if patch else 'part'}{part:03d}-z{z}.mbtiles" for z in LEVELS}
     packs = {z: create_pack(p.with_suffix(".tmp"), f"海岸高精度包 z{z}", z, extra) for z, p in paths.items()}
     started, downloaded, empty = time.time(), 0, 0
     if jobs > 1:
@@ -307,6 +333,7 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--out", type=Path, required=True)
     b.add_argument("--jobs", type=int, default=1)
     b.add_argument("--limit", type=int, help="only the first N units (trial)")
+    b.add_argument("--patch", type=Path, help="JSON list of units to redo; --part counts within that list")
     m = sub.add_parser("merge")
     m.add_argument("--src", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
@@ -316,12 +343,14 @@ def main(argv: list[str] | None = None) -> None:
         for path in merge(list(args.src.glob(f"coast-part*-z{args.level}.mbtiles")), args.out, args.level):
             print(f"{path.name}: {path.stat().st_size} bytes")
         return
-    units = load_units()
+    patch = getattr(args, "patch", None)
+    units = ([(x, y) for x, y in json.loads(patch.read_text(encoding="utf-8"))] if patch else load_units())
     total = part_count(units)
     if args.command == "plan":
         print(json.dumps({"units": len(units), "parts": total, "part_units": PART_UNITS}))
         return
-    print(json.dumps(build_part(units, args.part, total, args.cache, args.out, args.jobs, args.limit)))
+    print(json.dumps(build_part(units, args.part, total, args.cache, args.out, args.jobs, args.limit,
+                                patch is not None)))
 
 
 if __name__ == "__main__":
