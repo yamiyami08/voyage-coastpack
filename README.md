@@ -5,6 +5,7 @@ Builds a world coastal raster tile pack (MBTiles, zoom 11-14, about 10 m) in 43 
 - `run.json` says which parts to build; push a change to it (or run the workflow by hand). Parts already in the
   releases are skipped, so a run that stops half way can simply be started again.
 - Results: releases `coast-z14`, `coast-z13`, `coast-z12` (three detail levels of the same parts).
+- Parts 20-23 were built earlier and are not in these releases (`skip` in `run.json`).
 - `units.json` lists the zoom-11 tiles to build (coastline, ports, canals), derived from Natural Earth and the
   NGA World Port Index (both public domain).
 
