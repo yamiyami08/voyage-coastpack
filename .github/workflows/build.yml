@@ -1,0 +1,103 @@
+name: build-coast-global
+# World coast pack in parts (tools/build_coastglobal.py). Which parts to build is in
+# run.json: change it and push to run. Parts already in the releases are skipped,
+# so a run that stops half way (time or minutes used up) can simply be started again.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["run.json"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-coast-global
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      parts: ${{ steps.list.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in coast-z14 coast-z13 coast-z12; do
+            gh release view $tag >/dev/null 2>&1 || \
+              gh release create $tag --prerelease --title "Coast pack $tag" --notes "building"
+          done
+          have=$(gh release view coast-z14 --json assets --jq '.assets[].name')
+          have13=$(gh release view coast-z13 --json assets --jq '.assets[].name')
+          have12=$(gh release view coast-z12 --json assets --jq '.assets[].name')
+          first=$(jq .first run.json)
+          count=$(jq .count run.json)
+          list=()
+          for ((p = first; p < first + count; p++)); do
+            if jq -e --argjson p "$p" '.skip | index($p)' run.json >/dev/null; then continue; fi
+            # the .txt file is uploaded last: it marks a finished part
+            if grep -qx "$(printf 'coast-part%03d.txt' "$p")" <<<"$have" &&
+               grep -qx "$(printf 'coast-part%03d-z13.mbtiles' "$p")" <<<"$have13" &&
+               grep -qx "$(printf 'coast-part%03d-z12.mbtiles' "$p")" <<<"$have12"; then continue; fi
+            list+=("$p")
+          done
+          echo "parts=$(printf '%s\n' "${list[@]}" | jq -Rsc 'split("\n") | map(select(length > 0) | tonumber)')" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.parts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pillow rasterio mgrs
+      - name: build and upload
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PART: ${{ matrix.part }}
+        run: |
+          df -h "$RUNNER_TEMP"
+          python tools/build_coastglobal.py build --part "$PART" --cache "$RUNNER_TEMP/s2" --out dist --jobs 2 \
+            2>&1 | tee run.log
+          name=$(printf 'coast-part%03d' "$PART")
+          tail -1 run.log > "$name.txt"
+          gh release upload coast-z12 "dist/$name-z12.mbtiles" --clobber
+          gh release upload coast-z13 "dist/$name-z13.mbtiles" --clobber
+          gh release upload coast-z14 "dist/$name-z14.mbtiles" --clobber
+          gh release upload coast-z14 "$name.txt" --clobber
+
+  report:
+    needs: [plan, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: write sizes and times to the branch bot/report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          mkdir -p report txt
+          gh release download coast-z14 -R "$GITHUB_REPOSITORY" -p 'coast-part*.txt' -D txt || true
+          { echo "build $BUILD"; echo "commit $GITHUB_SHA"; date -u +%FT%TZ; cat txt/*.txt 2>/dev/null || true; } > report/report.txt
+          cd report
+          git init -q -b bot/report
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add report.txt
+          git commit -qm "coast pack build report"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" bot/report
