@@ -23,3 +23,10 @@ For route planning overview only. Not for navigation.
 zone line is published under the neighbouring zone's name. With `"patch": true` in `run.json` the workflow
 builds them as `coast-patch000..002-z*.mbtiles` into the same releases. Put those files in the same folder as
 the parts; the program lays them over the parts.
+
+## Fill (cloud holes)
+
+`fill_units.json` lists units with more than 2 % black pixels or no tile at all: the Q3 mosaic has no data
+under persistent cloud. With `{"fill": true, "first": 100, "count": 6}` in `run.json` the workflow redoes
+them, filling only the pixels Q3 lacks from 2025 Q1, then Q4, then Q2, as `coast-patch100..105-z*.mbtiles`.
+The filled pixels may differ in colour (another season).

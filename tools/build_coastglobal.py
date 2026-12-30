@@ -37,6 +37,11 @@ LEVELS = (MAX_ZOOM, *SMALL_ZOOMS)
 SOUTH, NORTH = -60.0, 72.0          # coastline outside this belt is left to the overview pack
 PART_UNITS = 1500                   # about 1.3 GB of z14 tiles; a release file must stay under 2 GB
 FILE_LIMIT = 1_900_000_000
+# W7c-25: the Q3 mosaic has cloud holes (monsoon coasts). A *fill* run redoes such units: Q3 first, then
+# these quarters for the pixels Q3 has no data for. Its files are numbered from FILL_FIRST.
+FALLBACKS = ((2025, "Q1"), (2025, "Q4"), (2025, "Q2"))
+FILL_PART_UNITS = 500               # several quarters have to be downloaded per unit
+FILL_FIRST = 100                    # so that the files sort after, and win over, the earlier patches
 YEAR, QUARTER = 2025, "Q3"          # northern summer: less snow and ice along high-latitude coasts
 
 Unit = tuple[int, int]
@@ -214,13 +219,24 @@ def unit_tiles(unit: Unit, rgb: np.ndarray, quality: int = 80) -> list[tuple[int
 
 
 def render_unit(unit: Unit, squares: Squares, quality: int = 80, white: float = 0.28,
-                gamma: float = 1.5) -> list[tuple[int, int, int, bytes]]:
-    sources = [s for s in (squares.get(cell) for cell in unit_cells(unit)) if s]
-    if not sources:
-        return []
+                gamma: float = 1.5, fallbacks: tuple[Squares, ...] = ()) -> list[tuple[int, int, int, bytes]]:
     side = 1 << (MAX_ZOOM - UNIT_ZOOM)
-    data, have = coast.render_block(sources, MAX_ZOOM, unit[0] * side, unit[1] * side, side)
-    if not have.any():
+    cells = unit_cells(unit)
+    data = have = None
+    for mosaic in (squares, *fallbacks):
+        if have is not None and have.all():
+            break
+        sources = [s for s in (mosaic.get(cell) for cell in cells) if s]
+        if not sources:
+            continue
+        more, got = coast.render_block(sources, MAX_ZOOM, unit[0] * side, unit[1] * side, side)
+        if have is None:
+            data, have = more, got
+        else:
+            new = got & ~have
+            data[:, new] = more[:, new]
+            have |= new
+    if have is None or not have.any():
         return []
     return unit_tiles(unit, np.ascontiguousarray(np.moveaxis(coast.stretch(data, white, gamma), 0, -1)), quality)
 
@@ -239,38 +255,48 @@ def create_pack(path: Path, name: str, maxzoom: int, extra: dict[str, str]) -> s
 
 
 _worker: Squares | None = None
+_fallbacks: tuple[Squares, ...] = ()
 
 
-def _start(cache: str) -> None:
-    global _worker
-    _worker = Squares(Path(cache) / multiprocessing.current_process().name.replace(":", "-"))
+def _start(cache: str, fill: bool = False) -> None:
+    global _worker, _fallbacks
+    folder = Path(cache) / multiprocessing.current_process().name.replace(":", "-")
+    _worker = Squares(folder)
+    _fallbacks = tuple(Squares(folder, keep=4, year=y, quarter=q) for y, q in FALLBACKS) if fill else ()
+
+
+def _downloaded() -> int:
+    return sum(s.downloaded for s in (_worker, *_fallbacks))
 
 
 def _work(unit: Unit):
-    before = _worker.downloaded
-    tiles = render_unit(unit, _worker)
-    return tiles, _worker.downloaded - before
+    before = _downloaded()
+    tiles = render_unit(unit, _worker, fallbacks=_fallbacks)
+    return tiles, _downloaded() - before
 
 
 def build_part(units: list[Unit], part: int, total: int, cache: Path, out: Path, jobs: int = 1,
-               limit: int | None = None, patch: bool = False) -> dict:
+               limit: int | None = None, patch: bool = False, fill: bool = False) -> dict:
     """Write coast-part<nnn>-z14 / -z13 / -z12.mbtiles; -> summary of the run.
 
     ``patch``: ``units`` is a list of units to redo; the files are coast-patch<nnn>-z*.mbtiles and the
     program lays them over the parts."""
-    mine = units[part * PART_UNITS:(part + 1) * PART_UNITS][:limit]
+    size = FILL_PART_UNITS if fill else PART_UNITS
+    mine = units[part * size:(part + 1) * size][:limit]
     if not mine:
         raise SystemExit(f"part {part} does not exist (there are {total})")
     out.mkdir(parents=True, exist_ok=True)
-    extra = {"patch": str(part)} if patch else {"part": str(part), "parts": str(total)}
-    paths = {z: out / f"coast-{'patch' if patch else 'part'}{part:03d}-z{z}.mbtiles" for z in LEVELS}
+    number_ = part + FILL_FIRST if fill else part
+    patch = patch or fill
+    extra = {"patch": str(number_)} if patch else {"part": str(part), "parts": str(total)}
+    paths = {z: out / f"coast-{'patch' if patch else 'part'}{number_:03d}-z{z}.mbtiles" for z in LEVELS}
     packs = {z: create_pack(p.with_suffix(".tmp"), f"海岸高精度包 z{z}", z, extra) for z, p in paths.items()}
     started, downloaded, empty = time.time(), 0, 0
     if jobs > 1:
-        pool = multiprocessing.get_context("fork").Pool(jobs, _start, (str(cache),))
+        pool = multiprocessing.get_context("fork").Pool(jobs, _start, (str(cache), fill))
         results = pool.imap(_work, mine, chunksize=24)      # neighbours stay in one worker
     else:
-        _start(str(cache))
+        _start(str(cache), fill)
         pool, results = None, map(_work, mine)
     for number, (tiles, size) in enumerate(results, 1):
         downloaded += size
@@ -286,7 +312,8 @@ def build_part(units: list[Unit], part: int, total: int, cache: Path, out: Path,
         pool.close()
         pool.join()
     else:
-        _worker.close()
+        for squares in (_worker, *_fallbacks):
+            squares.close()
     summary = {"part": part, "parts": total, "units": len(mine), "empty_units": empty,
                "downloaded_bytes": downloaded, "seconds": round(time.time() - started)}
     for z, db in packs.items():
@@ -334,6 +361,7 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--jobs", type=int, default=1)
     b.add_argument("--limit", type=int, help="only the first N units (trial)")
     b.add_argument("--patch", type=Path, help="JSON list of units to redo; --part counts within that list")
+    b.add_argument("--fill", type=Path, help="JSON list of units to redo with other quarters filling the holes")
     m = sub.add_parser("merge")
     m.add_argument("--src", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
@@ -343,14 +371,15 @@ def main(argv: list[str] | None = None) -> None:
         for path in merge(list(args.src.glob(f"coast-part*-z{args.level}.mbtiles")), args.out, args.level):
             print(f"{path.name}: {path.stat().st_size} bytes")
         return
-    patch = getattr(args, "patch", None)
-    units = ([(x, y) for x, y in json.loads(patch.read_text(encoding="utf-8"))] if patch else load_units())
-    total = part_count(units)
+    patch, fill = getattr(args, "patch", None), getattr(args, "fill", None)
+    listed = fill or patch
+    units = ([(x, y) for x, y in json.loads(listed.read_text(encoding="utf-8"))] if listed else load_units())
+    total = part_count(units, FILL_PART_UNITS if fill else PART_UNITS)
     if args.command == "plan":
         print(json.dumps({"units": len(units), "parts": total, "part_units": PART_UNITS}))
         return
     print(json.dumps(build_part(units, args.part, total, args.cache, args.out, args.jobs, args.limit,
-                                patch is not None)))
+                                patch is not None, fill is not None)))
 
 
 if __name__ == "__main__":

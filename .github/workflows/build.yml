@@ -37,7 +37,7 @@ jobs:
           have=$(gh release view coast-z14 --json assets --jq '.assets[].name')
           have13=$(gh release view coast-z13 --json assets --jq '.assets[].name')
           have12=$(gh release view coast-z12 --json assets --jq '.assets[].name')
-          kind=$(jq -r 'if .patch then "patch" else "part" end' run.json)
+          kind=$(jq -r 'if .patch or .fill then "patch" else "part" end' run.json)
           echo "name=coast-$kind" >> "$GITHUB_OUTPUT"
           first=$(jq .first run.json)
           count=$(jq .count run.json)
@@ -77,8 +77,11 @@ jobs:
         run: |
           df -h "$RUNNER_TEMP"
           extra=()
+          index=$PART
           if [ "$NAME" = coast-patch ]; then extra=(--patch patch_units.json); fi
-          python tools/build_coastglobal.py build "${extra[@]}" --part "$PART" --cache "$RUNNER_TEMP/s2" --out dist --jobs 2 \
+          # fill files are numbered from 100 (FILL_FIRST in build_coastglobal.py)
+          if [ "$PART" -ge 100 ]; then extra=(--fill fill_units.json); index=$((PART - 100)); fi
+          python tools/build_coastglobal.py build "${extra[@]}" --part "$index" --cache "$RUNNER_TEMP/s2" --out dist --jobs 2 \
             2>&1 | tee run.log
           name=$(printf '%s%03d' "$NAME" "$PART")
           tail -1 run.log > "$name.txt"
