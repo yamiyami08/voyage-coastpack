@@ -155,6 +155,7 @@ class Squares:
 
     def __init__(self, cache: Path, keep: int = 10, year: int = YEAR, quarter: str = QUARTER):
         self.cache, self.keep, self.year, self.quarter = cache, keep, year, quarter
+        self.base_keep = keep
         self.open: OrderedDict[str, tuple[list, tuple, list[Path]]] = OrderedDict()
         self.missing: set[str] = set()
         self.downloaded = 0
@@ -226,6 +227,8 @@ def render_unit(unit: Unit, squares: Squares, quality: int = 80, white: float = 
     for mosaic in (squares, *fallbacks):
         if have is not None and have.all():
             break
+        if isinstance(mosaic, Squares):      # all squares of this unit must stay open together
+            mosaic.keep = max(mosaic.base_keep, len(cells))
         sources = [s for s in (mosaic.get(cell) for cell in cells) if s]
         if not sources:
             continue
