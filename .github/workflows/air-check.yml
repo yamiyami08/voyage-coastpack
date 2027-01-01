@@ -1,0 +1,20 @@
+name: air-check
+# Tries every aerial source in data/air_sources.json once and leaves what it found on branch bot/report (tools/check_air.py)
+on:
+  workflow_dispatch:
+    inputs:
+      areas: { description: "Areas, as a JSON list (empty = all)", required: false, default: "[]" }
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy pillow requests
+      - run: cd tools && python check_air.py --out ../report --areas '${{ inputs.areas }}'
+      - run: |
+          cd report && git init -q -b bot/report . && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -q -m "aerial sources checked"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:bot/report
