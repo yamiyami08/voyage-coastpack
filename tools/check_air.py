@@ -15,7 +15,11 @@ from pathlib import Path
 import requests
 from PIL import Image
 
+import build_air
 from build_air import ROOT, cell, webp
+
+get = build_air.get
+build_air.get = lambda u, tries=2: get(u, tries)                 # a dead server shall not hold up the check
 
 UA = {"User-Agent": "voyage-coastpack harbour pictures (github.com/yamiyami08/voyage-coastpack)"}
 
@@ -42,6 +46,13 @@ def one(k, src, cells, n, out):
     r["tries"] = []
     for i, (x, y) in enumerate(cells[step::step][:n]):
         t = time.time()
+        if src["type"] == "xyz":                           # one tile first: 64 dead ones would take minutes
+            k = 2 ** (src["z"] - 14)
+            try:
+                get(src["url"].format(z=src["z"], x=x * k + k // 2, y=y * k + k // 2), 2)
+            except Exception as e:
+                r["tries"].append({"cell": [x, y], "error": str(e)[:200], "s": round(time.time() - t, 1)})
+                continue
         try:
             a = cell(src, x, y, src["z"])
             if a is None:
