@@ -30,3 +30,18 @@ the parts; the program lays them over the parts.
 under persistent cloud. With `{"fill": true, "first": 100, "count": 6}` in `run.json` the workflow redoes
 them, filling only the pixels Q3 lacks from 2025 Q1, then Q4, then Q2, as `coast-patch100..105-z*.mbtiles`.
 The filled pixels may differ in colour (another season).
+
+## Further units (rivers, lakes, bays)
+
+`river_units.json` lists units the first list left out: rivers that lead to ports, the large rivers, the shores of the
+Great Lakes, ports away from the coast and bays and islands that only the detailed OpenStreetMap coastline shows. With
+`{"more": true, "first": 200, "count": 7}` in `run.json` they are built like the fill files, as
+`coast-patch200..206-z*.mbtiles`.
+
+## Other packs
+
+- `coast-mid` (zoom 7-10 and the layer over the edges of the coast pack): `tools/build_mid.py`
+- `blue-hd` (Blue Earth at zoom 7-8): `tools/build_bluehd.py`
+- `ports-vector` (streets, quays, buildings): `tools/build_ports.py`
+- `elev` (heights along the coast): `tools/build_elev.py`
+- `raw-noaa`, `raw-gebco`, `raw-osm`: public source data, kept for later steps

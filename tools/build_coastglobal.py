@@ -42,6 +42,7 @@ FILE_LIMIT = 1_900_000_000
 FALLBACKS = ((2025, "Q1"), (2025, "Q4"), (2025, "Q2"))
 FILL_PART_UNITS = 500               # several quarters have to be downloaded per unit
 FILL_FIRST = 100                    # so that the files sort after, and win over, the earlier patches
+MORE_FIRST = 200                    # units added later: rivers, the Great Lakes, bays and islands the first list left out
 YEAR, QUARTER = 2025, "Q3"          # northern summer: less snow and ice along high-latitude coasts
 
 Unit = tuple[int, int]
@@ -279,7 +280,7 @@ def _work(unit: Unit):
 
 
 def build_part(units: list[Unit], part: int, total: int, cache: Path, out: Path, jobs: int = 1,
-               limit: int | None = None, patch: bool = False, fill: bool = False) -> dict:
+               limit: int | None = None, patch: bool = False, fill: bool = False, first: int = FILL_FIRST) -> dict:
     """Write coast-part<nnn>-z14 / -z13 / -z12.mbtiles; -> summary of the run.
 
     ``patch``: ``units`` is a list of units to redo; the files are coast-patch<nnn>-z*.mbtiles and the
@@ -289,7 +290,7 @@ def build_part(units: list[Unit], part: int, total: int, cache: Path, out: Path,
     if not mine:
         raise SystemExit(f"part {part} does not exist (there are {total})")
     out.mkdir(parents=True, exist_ok=True)
-    number_ = part + FILL_FIRST if fill else part
+    number_ = part + first if fill else part
     patch = patch or fill
     extra = {"patch": str(number_)} if patch else {"part": str(part), "parts": str(total)}
     paths = {z: out / f"coast-{'patch' if patch else 'part'}{number_:03d}-z{z}.mbtiles" for z in LEVELS}
@@ -365,6 +366,7 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--limit", type=int, help="only the first N units (trial)")
     b.add_argument("--patch", type=Path, help="JSON list of units to redo; --part counts within that list")
     b.add_argument("--fill", type=Path, help="JSON list of units to redo with other quarters filling the holes")
+    b.add_argument("--more", type=Path, help="JSON list of further units (rivers ...), built like --fill, numbered from 200")
     m = sub.add_parser("merge")
     m.add_argument("--src", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
@@ -374,7 +376,8 @@ def main(argv: list[str] | None = None) -> None:
         for path in merge(list(args.src.glob(f"coast-part*-z{args.level}.mbtiles")), args.out, args.level):
             print(f"{path.name}: {path.stat().st_size} bytes")
         return
-    patch, fill = getattr(args, "patch", None), getattr(args, "fill", None)
+    more = getattr(args, "more", None)
+    patch, fill = getattr(args, "patch", None), getattr(args, "fill", None) or more
     listed = fill or patch
     units = ([(x, y) for x, y in json.loads(listed.read_text(encoding="utf-8"))] if listed else load_units())
     total = part_count(units, FILL_PART_UNITS if fill else PART_UNITS)
@@ -382,7 +385,7 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps({"units": len(units), "parts": total, "part_units": PART_UNITS}))
         return
     print(json.dumps(build_part(units, args.part, total, args.cache, args.out, args.jobs, args.limit,
-                                patch is not None, fill is not None)))
+                                patch is not None, fill is not None, MORE_FIRST if more else FILL_FIRST)))
 
 
 if __name__ == "__main__":
