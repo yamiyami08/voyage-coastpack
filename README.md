@@ -40,8 +40,13 @@ Great Lakes, ports away from the coast and bays and islands that only the detail
 
 ## Other packs
 
-- `coast-mid` (zoom 7-10 and the layer over the edges of the coast pack): `tools/build_mid.py`
-- `blue-hd` (Blue Earth at zoom 7-8): `tools/build_bluehd.py`
-- `ports-vector` (streets, quays, buildings): `tools/build_ports.py`
-- `elev` (heights along the coast): `tools/build_elev.py`
+- `coast-mid` (zoom 7-10 and the layer over the edges of the coast pack): `tools/build_mid.py`. Modified Copernicus
+  Sentinel data (2025)
+- `blue-hd` (Blue Earth at zoom 7-8): `tools/build_bluehd.py`. GEBCO 2026 Grid; NASA Blue Marble
+- `ports-vector` (streets, quays, buildings): `tools/build_ports.py`. © OpenStreetMap contributors (ODbL), from the
+  Protomaps basemap
+- `elev` (heights along the coast): `tools/build_elev.py`. Produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014
+  and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights
+  reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability
+  for any use of the Copernicus WorldDEM-90. Far inland at zoom 0-9: Terrain Tiles (AWS Open Data)
 - `raw-noaa`, `raw-gebco`, `raw-osm`: public source data, kept for later steps
