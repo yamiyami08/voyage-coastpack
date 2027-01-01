@@ -34,7 +34,10 @@ def session() -> requests.Session:
     return LOCAL.s
 
 
-def get(url: str, tries: int = 6) -> bytes | None:
+FAILS = 0
+
+
+def get(url: str, tries: int = 4) -> bytes | None:
     """The picture, or None when the server has nothing there (404, 204, an XML or JSON answer)."""
     for k in range(tries):
         try:
@@ -51,7 +54,13 @@ def get(url: str, tries: int = 6) -> bytes | None:
         except requests.RequestException:
             pass
         time.sleep(min(60, 1.5 * 2 ** k))
-    raise RuntimeError("no answer: " + url)
+    # some services do not answer at all outside their coverage (NAIP over Alaska): skip that square, stop only when it happens all the time
+    global FAILS
+    FAILS += 1
+    print("no answer:", url[:200], flush=True)
+    if FAILS > 150:
+        raise RuntimeError("no answer, 150 times: " + url)
+    return None
 
 
 def picture(b: bytes | None, size: int, hole: list | None = None) -> np.ndarray | None:
