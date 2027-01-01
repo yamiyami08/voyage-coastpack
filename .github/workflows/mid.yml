@@ -1,0 +1,31 @@
+name: coast-mid
+# Zoom 7-10 between the Blue Earth and the coast pack, and the layer that hides the edges of the pack (tools/build_mid.py).
+# Needs the releases coast-z12 and blue-hd. Result: release coast-mid, coast-mid.pmtiles and coast-edge.pmtiles
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [mid, edge]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy scipy pillow rasterio pyogrio shapely pmtiles
+      - name: sources
+        run: |
+          mkdir src && gh release download coast-z12 --pattern "coast-*-z12.mbtiles" --dir src
+          gh release download blue-hd --pattern blue-hd.pmtiles
+          curl -fsSLO --retry 6 --retry-all-errors https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip
+          ls src | wc -l; df -h / | tail -1
+      - run: python tools/build_mid.py ${{ matrix.what }} --src src --land land-polygons-split-4326.zip --hd blue-hd.pmtiles --out coast-${{ matrix.what }}.pmtiles --jobs 4
+      - run: |
+          gh release view coast-mid >/dev/null 2>&1 || gh release create coast-mid --prerelease --title "Coast, zoom 7-10" --notes "Copernicus Sentinel-2 data (2025-2026), made smaller from the coast pack; colours of the sea: GEBCO 2026 Grid, NASA Blue Marble; coastline © OpenStreetMap contributors (ODbL)." || true
+          gh release upload coast-mid coast-${{ matrix.what }}.pmtiles --clobber

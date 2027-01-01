@@ -35,7 +35,7 @@ def start(sources, land, blue, hd=None):
     G["db"] = [sqlite3.connect(f"file:{p}?mode=ro", uri=True) for p in sources]
     G["land"] = land
     from pmtiles.reader import MmapSource, Reader
-    G["blue"] = Reader(MmapSource(open(blue, "rb")))
+    G["blue"] = Reader(MmapSource(open(blue, "rb"))) if blue else None
     G["hd"] = Reader(MmapSource(open(hd, "rb"))) if hd else None
 
 
@@ -98,8 +98,14 @@ def land_share(x, y, fine=4):
 
 
 def blue_picture(z, x, y):
-    """The same ground on the Blue Earth (its finest zoom is 6, 512-pixel tiles = zoom 7 of 256)."""
+    """The same ground on the Blue Earth (its finest zoom is 6, 512-pixel tiles = zoom 7 of 256), or on the finer one."""
     k = z - 7
+    if G["hd"]:
+        data, size = G["hd"].get(7, x >> k, y >> k), 512 >> k
+        if data is None:
+            return np.zeros((size, size, 3), np.float32) + (20, 60, 110)
+        cx, cy = (x - (x >> k << k)) * size, (y - (y >> k << k)) * size
+        return np.asarray(Image.open(io.BytesIO(data)).convert("RGB"), np.float32)[cy:cy + size, cx:cx + size]
     tile = np.asarray(Image.open(io.BytesIO(G["blue"].get(6, x >> (k + 1), y >> (k + 1)))).convert("RGB"), np.float32)
     size = 256 >> k
     cx, cy = (x - ((x >> (k + 1)) << (k + 1))) * size, (y - ((y >> (k + 1)) << (k + 1))) * size
@@ -153,9 +159,10 @@ def edge(key):
         return key, None
     hd = G.get("hd")
     if hd:                                                  # zoom 8 of 512 pixels = zoom 9 of 256
-        tile = np.asarray(Image.open(io.BytesIO(hd.get(8, x >> 2, y >> 2))).convert("RGB"))
+        data = hd.get(8, x >> 2, y >> 2)
         cx, cy = (x & 3) * 128, (y & 3) * 128
-        want = Image.fromarray(tile[cy:cy + 128, cx:cx + 128])
+        want = (Image.open(io.BytesIO(data)).convert("RGB").crop((cx, cy, cx + 128, cy + 128)) if data
+                else Image.new("RGB", (128, 128), (20, 60, 110)))
     else:
         want = Image.fromarray(blue_picture(TOP, x, y).astype(np.uint8))
     rgb = np.asarray(want.resize((TILE, TILE), Image.Resampling.BICUBIC), np.float32).copy()
@@ -223,10 +230,10 @@ def main():
     import pyogrio
     p = argparse.ArgumentParser()
     p.add_argument("what", nargs="?", default="mid", choices=("mid", "edge"))
-    p.add_argument("--hd", type=Path, help="edge: take the colours from this finer picture")
+    p.add_argument("--hd", type=Path, help="blue-hd.pmtiles: take the colours from this finer picture, --blue is not needed then")
     p.add_argument("--src", type=Path, required=True)
     p.add_argument("--land", type=Path, required=True)
-    p.add_argument("--blue", type=Path, required=True)
+    p.add_argument("--blue", type=Path)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--jobs", type=int, default=2)
     p.add_argument("--only", help="only these zoom-7 tiles (trial): x/y,x/y")
