@@ -54,8 +54,8 @@ def get(url: str, tries: int = 6) -> bytes | None:
     raise RuntimeError("no answer: " + url)
 
 
-def picture(b: bytes | None, size: int) -> np.ndarray | None:
-    """RGBA; None for a plain tile. Large areas of pure white or black (outside the survey) become transparent."""
+def picture(b: bytes | None, size: int, hole: list | None = None) -> np.ndarray | None:
+    """RGBA; None for a plain tile. hole: the colour a service paints where it has no picture (JPEG, so about that colour). Large areas of pure white or black (outside the survey) become transparent."""
     if not b:
         return None
     im = Image.open(io.BytesIO(b))
@@ -66,6 +66,11 @@ def picture(b: bytes | None, size: int) -> np.ndarray | None:
     if int(rgb.max()) - int(rgb.min()) < 4:
         return None
     a = a.copy()
+    if hole:                                               # only where whole blocks of 16 x 16 points have that colour
+        m = (np.abs(rgb.astype(np.int16) - hole) <= 24).all(axis=2)
+        k = size // 16
+        full = m.reshape(k, 16, k, 16).all(axis=(1, 3))
+        a[np.kron(full, np.ones((16, 16), bool)), 3] = 0
     for v in (255, 0):
         m = (np.abs(rgb.astype(np.int16) - v) <= 1).all(axis=2)
         if m.mean() > 0.06:
@@ -96,7 +101,7 @@ def cell(src: dict, x: int, y: int, top: int) -> np.ndarray | None:
             for i in range(k):
                 x0, y1 = -R + x * s + i * s / k, R - y * s - j * s / k
                 box = f"{x0:.3f},{y1 - s / k:.3f},{x0 + s / k:.3f},{y1:.3f}"
-                p = picture(get(src["url"].format(bbox=box, w=step, h=step)), step)
+                p = picture(get(src["url"].format(bbox=box, w=step, h=step)), step, src.get("hole"))
                 if p is not None:
                     out[j * step:(j + 1) * step, i * step:(i + 1) * step] = p
     return out if out[..., 3].any() else None

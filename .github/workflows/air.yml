@@ -5,7 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       areas: { description: "Areas, as a JSON list", required: false, default: '["nl"]' }
-      size: { description: "Cells in one part", required: false, default: "2200" }
+      size: { description: "Cells in one part", required: false, default: "1400" }
+      par: { description: "Parts built at the same time", required: false, default: "6" }
 permissions:
   contents: write
 env:
@@ -34,7 +35,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: ${{ fromJSON(inputs.par) }}
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:
@@ -44,4 +45,4 @@ jobs:
       - run: |
           ls -l out
           gh release view air >/dev/null 2>&1 || gh release create air --prerelease --title "Aerial photographs of harbours" --notes "Zoom 13-16 (512 px), only from publishers whose licence lets the tiles be passed on; publisher and licence of each file: data/air_sources.json." || true
-          for f in out/air-*.mbtiles; do gh release upload air "$f" --clobber; done
+          for f in out/air-*.mbtiles; do for i in 1 2 3; do gh release upload air "$f" --clobber && break; sleep 20; done; done

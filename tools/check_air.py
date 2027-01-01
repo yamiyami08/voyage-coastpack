@@ -47,9 +47,9 @@ def one(k, src, cells, n, out):
     for i, (x, y) in enumerate(cells[step::step][:n]):
         t = time.time()
         if src["type"] == "xyz":                           # one tile first: 64 dead ones would take minutes
-            k = 2 ** (src["z"] - 14)
+            m = 2 ** (src["z"] - 14)
             try:
-                get(src["url"].format(z=src["z"], x=x * k + k // 2, y=y * k + k // 2), 2)
+                get(src["url"].format(z=src["z"], x=x * m + m // 2, y=y * m + m // 2), 2)
             except Exception as e:
                 r["tries"].append({"cell": [x, y], "error": str(e)[:200], "s": round(time.time() - t, 1)})
                 continue
@@ -74,7 +74,7 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     S = json.loads((ROOT / "data" / "air_sources.json").read_text(encoding="utf-8"))
     C = json.loads((ROOT / "data" / "air_cells.json").read_text())
-    K = json.loads(a.areas) or list(S)
+    K = json.loads(a.areas) or [k for k in S if not S[k].get("off")]
     with cf.ThreadPoolExecutor(6) as ex:
         R = list(ex.map(lambda k: one(k, S[k], C.get(k, []), a.n, a.out), K))
     (a.out / "air.json").write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding="utf-8")
