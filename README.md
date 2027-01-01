@@ -49,4 +49,11 @@ Great Lakes, ports away from the coast and bays and islands that only the detail
   and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights
   reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability
   for any use of the Copernicus WorldDEM-90. Far inland at zoom 0-9: Terrain Tiles (AWS Open Data)
-- `raw-noaa`, `raw-gebco`, `raw-osm`: public source data, kept for later steps
+- `marks` (buoys, beacons, lights with their characters, rocks, wrecks, anchorages, breakwaters, piers, names and numbers
+  of berths; vector, zoom 5-14): `tools/build_marks.py`, workflow `marks.yml`. © OpenStreetMap contributors (ODbL).
+  Drawn by volunteers and not kept up with notices to mariners: not for navigation
+- `air-*` (aerial photographs of ports, zoom 14-17, 512-pixel WebP): `tools/build_air.py`, workflow `air.yml`. Only from
+  countries that allow redistribution; address, licence and credit of each are in `data/air_sources.json`. Queensland is
+  CC BY-NC 4.0 (not for commercial use)
+- `raw-noaa`, `raw-gebco`, `raw-osm`: public source data, kept for later steps. `raw-osm` holds the sea marks and harbour
+  structures (`osm-marine.osm.pbf`) and reefs, sandbanks and tidal flats (`osm-reef.osm.pbf`) taken out of the planet file
