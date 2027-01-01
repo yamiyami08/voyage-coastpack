@@ -1,0 +1,740 @@
+[
+ {
+  "area": "nl",
+  "cells": 744,
+  "tries": [
+   {
+    "cell": [
+     8384,
+     5418
+    ],
+    "filled": 1.0,
+    "s": 3.1,
+    "webp": 709592
+   },
+   {
+    "cell": [
+     8408,
+     5424
+    ],
+    "filled": 1.0,
+    "s": 1.8,
+    "webp": 864670
+   }
+  ]
+ },
+ {
+  "area": "jp",
+  "cells": 3498,
+  "tries": [
+   {
+    "cell": [
+     14245,
+     6540
+    ],
+    "filled": 0.92,
+    "s": 3.5,
+    "webp": 721506
+   },
+   {
+    "cell": [
+     14438,
+     6500
+    ],
+    "filled": 1.0,
+    "s": 2.9,
+    "webp": 602184
+   }
+  ]
+ },
+ {
+  "area": "au-qld",
+  "cells": 275,
+  "tries": [
+   {
+    "cell": [
+     14840,
+     9004
+    ],
+    "filled": 1.0,
+    "s": 4.1,
+    "webp": 1120206
+   },
+   {
+    "cell": [
+     15072,
+     9311
+    ],
+    "filled": 1.0,
+    "s": 3.3,
+    "webp": 1226392
+   }
+  ]
+ },
+ {
+  "area": "us",
+  "cells": 16555,
+  "tries": [
+   {
+    "cell": [
+     2539,
+     6159
+    ],
+    "filled": 1.0,
+    "s": 12.8,
+    "webp": 705476
+   },
+   {
+    "cell": [
+     4414,
+     6111
+    ],
+    "filled": 1.0,
+    "s": 21.6,
+    "webp": 540992
+   }
+  ]
+ },
+ {
+  "area": "ca-qc",
+  "cells": 2695,
+  "tries": [
+   {
+    "cell": [
+     5026,
+     5705
+    ],
+    "filled": 1.0,
+    "s": 3.5,
+    "webp": 572832
+   },
+   {
+    "cell": [
+     5349,
+     5820
+    ],
+    "filled": 1.0,
+    "s": 1.0,
+    "webp": 8082
+   }
+  ]
+ },
+ {
+  "area": "fr",
+  "cells": 1695,
+  "tries": [
+   {
+    "cell": [
+     8108,
+     5796
+    ],
+    "filled": 0.92,
+    "s": 4.1,
+    "webp": 21092
+   },
+   {
+    "cell": [
+     8268,
+     5543
+    ],
+    "filled": 1.0,
+    "s": 2.8,
+    "webp": 547584
+   }
+  ]
+ },
+ {
+  "area": "es",
+  "cells": 1016,
+  "tries": [
+   {
+    "cell": [
+     7907,
+     6407
+    ],
+    "filled": 1.0,
+    "s": 1.7,
+    "webp": 892932
+   },
+   {
+    "cell": [
+     8149,
+     6345
+    ],
+    "filled": 1.0,
+    "s": 1.6,
+    "webp": 1190182
+   }
+  ]
+ },
+ {
+  "area": "pt",
+  "cells": 224,
+  "service": {
+   "status": 200,
+   "size": 12530,
+   "fees": [
+    "no conditions apply"
+   ],
+   "terms": [
+    "None"
+   ],
+   "web_mercator": true,
+   "layers": [
+    [
+     "Ortos2021",
+     "Ortos 2021 Portugal-Continente"
+    ],
+    [
+     "Ortos2021-RGB",
+     "Ortos2021-RGB"
+    ],
+    [
+     "Ortos2021-IRG",
+     "Ortos2021-IRG"
+    ]
+   ],
+   "start": ""
+  },
+  "tries": [
+   {
+    "cell": [
+     7788,
+     6319
+    ],
+    "empty": true,
+    "s": 1.7
+   },
+   {
+    "cell": [
+     7797,
+     6372
+    ],
+    "empty": true,
+    "s": 0.9
+   }
+  ]
+ },
+ {
+  "area": "be-vlg",
+  "cells": 204,
+  "tries": [
+   {
+    "cell": [
+     8336,
+     5460
+    ],
+    "filled": 1.0,
+    "s": 3.2,
+    "webp": 208686
+   },
+   {
+    "cell": [
+     8364,
+     5475
+    ],
+    "filled": 1.0,
+    "s": 2.8,
+    "webp": 458852
+   }
+  ]
+ },
+ {
+  "area": "ee",
+  "cells": 590,
+  "tries": [
+   {
+    "cell": [
+     9258,
+     4855
+    ],
+    "filled": 1.0,
+    "s": 3.2,
+    "webp": 1361722
+   },
+   {
+    "cell": [
+     9314,
+     4807
+    ],
+    "filled": 1.0,
+    "s": 2.8,
+    "webp": 849948
+   }
+  ]
+ },
+ {
+  "area": "de-ni",
+  "cells": 558,
+  "service": {
+   "status": 200,
+   "size": 14485,
+   "fees": [
+    "None"
+   ],
+   "terms": [
+    "Es gelten die Lizenzbedingungen \"Creative Commons Namensnennung – 4.0 International (CC BY 4.0)\" bzw. \"cc-by/4.0\" (http://creativecommons.org/licenses/by/4.0/) mit den dort geforderten Angaben zum Quellenvermerk. Als Rechteinhaber und Bereitsteller ist \"LGLN\", sowie das Jahr des Datenbezugs in Klammern anzugeben. Beispiel für Quellenvermerk: LGLN (2024) Creative Commons Namensnennung – 4.0 Interna"
+   ],
+   "web_mercator": true,
+   "layers": [
+    [
+     "WMS_NI_DOP20",
+     "WMS NI DOP20"
+    ],
+    [
+     "ni_dop20",
+     "DOP20"
+    ],
+    [
+     "ni_dop20_info",
+     "DOP20 Info"
+    ]
+   ],
+   "start": ""
+  },
+  "tries": [
+   {
+    "cell": [
+     8577,
+     5315
+    ],
+    "filled": 1.0,
+    "s": 7.1,
+    "webp": 513444
+   },
+   {
+    "cell": [
+     8604,
+     5268
+    ],
+    "filled": 0.39,
+    "s": 4.4,
+    "webp": 150916
+   }
+  ]
+ },
+ {
+  "area": "de-mv",
+  "cells": 269,
+  "service": {
+   "status": 200,
+   "size": 26549,
+   "fees": [
+    "Es gelten keine Bedingungen"
+   ],
+   "terms": [
+    "Es gelten keine Zugriffsbeschränkungen. Der Datensatz/Dienst steht unter der Datenlizenz &quot;Creative Commons Namensnennung – 4.0 International (CC BY 4.0)&quot;. Die Namensnennung hat in folgender Weise zu erfolgen: © GeoBasis-DE/M-V &lt;Jahr der letzten Datenlieferung&gt;. Der Lizenznehmer ist verpflichtet, bei jeder öffentlichen Wiedergabe, Verbreitung oder Präsentation der Geodaten sowie bei"
+   ],
+   "web_mercator": true,
+   "layers": [
+    [
+     "WMS_MV_DOP",
+     "Digitale Orthophotos"
+    ],
+    [
+     "mv_dop",
+     "Digitale Orthophotos"
+    ],
+    [
+     "mv_dop_info",
+     "Digitale Orthophotos Metadaten"
+    ]
+   ],
+   "start": ""
+  },
+  "tries": [
+   {
+    "cell": [
+     8697,
+     5227
+    ],
+    "filled": 0.0,
+    "s": 1.3,
+    "webp": 8802
+   },
+   {
+    "cell": [
+     8790,
+     5236
+    ],
+    "filled": 1.0,
+    "s": 1.6,
+    "webp": 202010
+   }
+  ]
+ },
+ {
+  "area": "de-sh",
+  "cells": 637,
+  "service": {
+   "error": "HTTPSConnectionPool(host='dienste.gdi-sh.de', port=443): Max retries exceeded with url: /WMS_SH_DOP20col_OpenGBD?SERVICE=WMS&REQUEST=GetCapabilities (Caused by ConnectTimeoutError(<HTTPSConnection(hos"
+  },
+  "tries": [
+   {
+    "cell": [
+     8619,
+     5279
+    ],
+    "error": "no answer: https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=sh_dop20_rgb&STYLES=&SRS=EPSG:3857&BBOX=1044435.554,7122708.044,1046881.539,7125154.029&WID",
+    "s": 125.0
+   },
+   {
+    "cell": [
+     8645,
+     5204
+    ],
+    "error": "no answer: https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=sh_dop20_rgb&STYLES=&SRS=EPSG:3857&BBOX=1108031.162,7306156.912,1110477.147,7308602.897&WID",
+    "s": 125.1
+   }
+  ]
+ },
+ {
+  "area": "de-hh",
+  "cells": 53,
+  "service": {
+   "error": "HTTPSConnectionPool(host='geodienste.hamburg.de', port=443): Max retries exceeded with url: /HH_WMS_DOP?SERVICE=WMS&REQUEST=GetCapabilities (Caused by NewConnectionError(\"HTTPSConnection(host='geodien"
+  },
+  "tries": [
+   {
+    "cell": [
+     8643,
+     5296
+    ],
+    "error": "no answer: https://geodienste.hamburg.de/HH_WMS_DOP?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=DOP5&STYLES=&SRS=EPSG:3857&BBOX=1103139.192,7081126.300,1105585.177,7083572.285&WIDTH=2048&HEIGHT=20",
+    "s": 124.6
+   },
+   {
+    "cell": [
+     8646,
+     5295
+    ],
+    "error": "no answer: https://geodienste.hamburg.de/HH_WMS_DOP?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=DOP5&STYLES=&SRS=EPSG:3857&BBOX=1110477.147,7083572.285,1112923.132,7086018.270&WIDTH=2048&HEIGHT=20",
+    "s": 124.5
+   }
+  ]
+ },
+ {
+  "area": "de-hb",
+  "cells": 150,
+  "service": {
+   "error": "HTTPSConnectionPool(host='geodienste.bremen.de', port=443): Max retries exceeded with url: /wms_dop20_2023?SERVICE=WMS&REQUEST=GetCapabilities (Caused by NewConnectionError(\"HTTPSConnection(host='geod"
+  },
+  "tries": [
+   {
+    "cell": [
+     8578,
+     5317
+    ],
+    "error": "no answer: https://geodienste.bremen.de/wms_dop20_2023?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=DOP20_2023_HB&STYLES=&SRS=EPSG:3857&BBOX=944150.173,7029760.617,946596.158,7032206.602&WIDTH=2048",
+    "s": 124.6
+   },
+   {
+    "cell": [
+     8581,
+     5296
+    ],
+    "error": "no answer: https://geodienste.bremen.de/wms_dop20_2023?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=DOP20_2023_HB&STYLES=&SRS=EPSG:3857&BBOX=951488.128,7081126.300,953934.113,7083572.285&WIDTH=2048",
+    "s": 124.6
+   }
+  ]
+ },
+ {
+  "area": "pl",
+  "cells": 281,
+  "service": {
+   "error": "HTTPSConnectionPool(host='mapy.geoportal.gov.pl', port=443): Max retries exceeded with url: /wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&REQUEST=GetCapabilities (Caused by ConnectTimeout"
+  },
+  "tries": [
+   {
+    "cell": [
+     8856,
+     5290
+    ],
+    "error": "no answer: https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=Raster&STYLES=&SRS=EPSG:3857&BBOX=1624133.977,7095802.210,1626579",
+    "s": 125.0
+   },
+   {
+    "cell": [
+     8959,
+     5213
+    ],
+    "error": "no answer: https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=Raster&STYLES=&SRS=EPSG:3857&BBOX=1876070.422,7284143.047,1878516",
+    "s": 125.0
+   }
+  ]
+ },
+ {
+  "area": "fi",
+  "cells": 1972,
+  "tries": [
+   {
+    "cell": [
+     9199,
+     4732
+    ],
+    "error": "no answer: https://tiles.kartat.kapsi.fi/ortokuva/17/73596/37860.jpg",
+    "s": 6.3
+   },
+   {
+    "cell": [
+     9290,
+     4184
+    ],
+    "error": "no answer: https://tiles.kartat.kapsi.fi/ortokuva/17/74324/33476.jpg",
+    "s": 5.4
+   }
+  ]
+ },
+ {
+  "area": "lv",
+  "cells": 119,
+  "service": {
+   "error": "HTTPSConnectionPool(host='lvmgeoserver.lvm.lv', port=443): Max retries exceeded with url: /geoserver/ows?SERVICE=WMS&REQUEST=GetCapabilities (Caused by NameResolutionError(\"HTTPSConnection(host='lvmge"
+  },
+  "tries": [
+   {
+    "cell": [
+     9171,
+     4988
+    ],
+    "error": "no answer: https://lvmgeoserver.lvm.lv/geoserver/ows?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=public:Orto_LKS&STYLES=&SRS=EPSG:3857&BBOX=2394619.222,7835712.644,2395842.215,7836935.636&WIDTH=10",
+    "s": 5.1
+   },
+   {
+    "cell": [
+     9288,
+     5017
+    ],
+    "error": "no answer: https://lvmgeoserver.lvm.lv/geoserver/ows?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=public:Orto_LKS&STYLES=&SRS=EPSG:3857&BBOX=2680799.456,7764779.081,2682022.448,7766002.074&WIDTH=10",
+    "s": 5.1
+   }
+  ]
+ },
+ {
+  "area": "si",
+  "cells": 53,
+  "service": {
+   "status": 200,
+   "size": 36216,
+   "fees": [
+    "none"
+   ],
+   "terms": [
+    "none"
+   ],
+   "web_mercator": true,
+   "layers": [
+    [
+     "SI.GURS.ZPDZ:PLS",
+     "Koridor poplav - raster"
+    ]
+   ],
+   "start": ""
+  },
+  "tries": [
+   {
+    "cell": [
+     8810,
+     5861
+    ],
+    "filled": 0.93,
+    "s": 7.4,
+    "webp": 711808
+   },
+   {
+    "cell": [
+     8815,
+     5858
+    ],
+    "filled": 1.0,
+    "s": 6.9,
+    "webp": 881678
+   }
+  ]
+ },
+ {
+  "area": "hr",
+  "cells": 376,
+  "service": {
+   "status": 200,
+   "size": 9525,
+   "fees": [
+    "Na mrežnu uslugu i podatke primjenjuju se uvjeti korištenja navedeni pod otvorenom dozvolom dostupnom na poveznici https://data.gov.hr/otvorena-dozvola."
+   ],
+   "terms": [
+    "Other restrictions"
+   ],
+   "web_mercator": false,
+   "layers": [
+    [
+     "",
+     "Digitalni ortofoto 2021./22. – WMS za anonimne korisnike"
+    ],
+    [
+     "OI.OrthoimageCoverage",
+     "Digitalni ortofoto u mjerilu 1:5000 2021/2022 godina"
+    ]
+   ],
+   "start": ""
+  },
+  "tries": [
+   {
+    "cell": [
+     8851,
+     5874
+    ],
+    "filled": 0.57,
+    "s": 7.7,
+    "webp": 403012
+   },
+   {
+    "cell": [
+     8916,
+     5971
+    ],
+    "filled": 1.0,
+    "s": 8.2,
+    "webp": 1230870
+   }
+  ]
+ },
+ {
+  "area": "it-rer",
+  "cells": 85,
+  "service": {
+   "status": 200,
+   "size": 6571,
+   "fees": [
+    ""
+   ],
+   "terms": [
+    ""
+   ],
+   "web_mercator": true,
+   "layers": [
+    [
+     "RER2022_RGB",
+     "RER2022_RGB"
+    ]
+   ],
+   "start": ""
+  },
+  "tries": [
+   {
+    "cell": [
+     8750,
+     5926
+    ],
+    "empty": true,
+    "s": 0.7
+   },
+   {
+    "cell": [
+     8756,
+     5945
+    ],
+    "empty": true,
+    "s": 0.3
+   }
+  ]
+ },
+ {
+  "area": "it-tos",
+  "cells": 215,
+  "service": {
+   "error": "HTTPSConnectionPool(host='www502.regione.toscana.it', port=443): Max retries exceeded with url: /ows_ofc/com.rt.wms.RTmap/wms?map=owsofc_rt&SERVICE=WMS&REQUEST=GetCapabilities (Caused by ConnectTimeou"
+  },
+  "tries": [
+   {
+    "cell": [
+     8659,
+     6030
+    ],
+    "error": "no answer: https://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc_rt&SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=rt_ofc.5k23.32bit&STYLES=&SRS=EPSG:3857&BBOX=1142274.951,5285773",
+    "s": 125.0
+   },
+   {
+    "cell": [
+     8671,
+     6023
+    ],
+    "error": "no answer: https://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc_rt&SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=rt_ofc.5k23.32bit&STYLES=&SRS=EPSG:3857&BBOX=1171626.770,5302895",
+    "s": 124.9
+   }
+  ]
+ },
+ {
+  "area": "uy",
+  "cells": 139,
+  "service": {
+   "status": 200,
+   "size": 187310,
+   "fees": [
+    "NONE"
+   ],
+   "terms": [
+    "NONE"
+   ],
+   "web_mercator": true,
+   "layers": [
+    [
+     "ORTOFOTOS_2019",
+     "Ortoimágenes 2017-2018 (IDE)"
+    ],
+    [
+     "minas_lavalleja_mosaico_2025_geotiff",
+     "Minas - Ortoimágenes 2025"
+    ],
+    [
+     "ortofoto_1966",
+     "Mosaico nacional 1966"
+    ],
+    [
+     "ortofoto_infrarroja_nacional",
+     "Mosaico infrarrojo Nacional"
+    ],
+    [
+     "ortofoto_infrarroja_urbana",
+     "Mosaico infrarrojo Urbano"
+    ],
+    [
+     "ortofoto_nacional",
+     "Mosaico nacional"
+    ],
+    [
+     "ortofoto_urbana",
+     "Mosaico urbano"
+    ],
+    [
+     "ortofoto_ute",
+     "Imágenes urbanas 2003 (UTE) / 2007 (I. Montevideo)"
+    ],
+    [
+     "villaserrana_lavalleja_mosaico_2026",
+     "Villa Serrana - Ortoimágenes 2026"
+    ]
+   ],
+   "start": ""
+  },
+  "tries": [
+   {
+    "cell": [
+     5538,
+     9789
+    ],
+    "filled": 1.0,
+    "s": 19.2,
+    "webp": 7554
+   },
+   {
+    "cell": [
+     5574,
+     9862
+    ],
+    "filled": 1.0,
+    "s": 5.6,
+    "webp": 424582
+   }
+  ]
+ }
+]
