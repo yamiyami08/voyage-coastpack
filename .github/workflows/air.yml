@@ -1,0 +1,47 @@
+name: harbour-aerial
+# Official open aerial photographs of harbours (tools/build_air.py). Areas, publishers and licences: data/air_sources.json.
+# Result: release air, one file (or several parts) for each area
+on:
+  workflow_dispatch:
+    inputs:
+      areas: { description: "Areas, as a JSON list", required: false, default: '["nl"]' }
+      size: { description: "Cells in one part", required: false, default: "2200" }
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json, math
+          cells = json.load(open("data/air_cells.json"))
+          out = []
+          for a in json.loads('''${{ inputs.areas }}'''):
+              n = math.ceil(len(cells[a]) / ${{ inputs.size }})
+              out += [{"area": a, "part": p, "parts": n} for p in range(n)]
+          print("jobs=" + json.dumps(out))
+          P
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy pillow requests pyproj
+      - run: time python tools/build_air.py --area ${{ matrix.job.area }} --part ${{ matrix.job.part }} --parts ${{ matrix.job.parts }} --out out --jobs 4
+      - run: |
+          ls -l out
+          gh release view air >/dev/null 2>&1 || gh release create air --prerelease --title "Aerial photographs of harbours" --notes "Zoom 13-16 (512 px), only from publishers whose licence lets the tiles be passed on; publisher and licence of each file: data/air_sources.json." || true
+          for f in out/air-*.mbtiles; do gh release upload air "$f" --clobber; done

@@ -1,0 +1,8 @@
+{
+  "nl": {"en": "Netherlands", "zh": "荷兰", "cc": ["NL"], "by": "© Beeldmateriaal Nederland, PDOK (CC BY 4.0)", "lic": "CC BY 4.0", "type": "xyz", "z": 17, "par": 8,
+         "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg"},
+  "jp": {"en": "Japan", "zh": "日本", "cc": ["JP"], "by": "国土地理院 地理院タイル（全国最新写真） https://maps.gsi.go.jp/development/ichiran.html", "lic": "国土地理院コンテンツ利用規約 (source to be named)", "type": "xyz", "z": 17, "par": 5,
+         "url": "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"},
+  "au-qld": {"en": "Australia: Queensland", "zh": "澳大利亚昆士兰", "cc": ["AU"], "box": [137.9, -29.3, 154.5, -9.0], "by": "© State of Queensland 2026 (CC BY-NC 4.0)", "lic": "CC BY-NC 4.0", "type": "xyz", "z": 17, "par": 6,
+         "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Basemaps/LatestStateProgram_AllUsers/ImageServer/tile/{z}/{y}/{x}"}
+}

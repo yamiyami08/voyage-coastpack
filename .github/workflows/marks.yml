@@ -1,0 +1,21 @@
+name: sea-marks
+# Buoys, lights, breakwaters, berth names as one vector pack (tools/build_marks.py), from the objects kept in release
+# raw-osm. Result: release marks
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q osmium pmtiles
+      - run: gh release download raw-osm -p osm-marine.osm.pbf -p planet.txt
+      - run: time python tools/build_marks.py --src osm-marine.osm.pbf --out marks.pmtiles --cells struct.json --jobs 4
+      - run: |
+          gh release view marks >/dev/null 2>&1 || gh release create marks --prerelease --title "Buoys, lights, breakwaters, berths" --notes "Vector tiles, zoom 5-14. © OpenStreetMap contributors, ODbL. Made with tools/build_marks.py."
+          gh release upload marks marks.pmtiles --clobber
