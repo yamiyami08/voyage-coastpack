@@ -1,0 +1,41 @@
+name: harbour-detail
+# Streets, quays, buildings around the ports as vector tiles (tools/build_ports.py). Result: release ports-vector
+on:
+  workflow_dispatch:
+    inputs:
+      build: { description: "Protomaps daily build (YYYYMMDD; empty = yesterday)", required: false, default: "" }
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        area: [ap, en, ms, na, sa]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q shapely pmtiles
+          curl -fsSL https://github.com/protomaps/go-pmtiles/releases/download/v1.28.3/go-pmtiles_1.28.3_Linux_x86_64.tar.gz | tar xz pmtiles
+          df -h / | tail -1
+      - name: cut
+        run: |
+          python tools/build_ports.py region --area ${{ matrix.area }} --out region.geojson
+          for d in "${{ inputs.build }}" $(date -u -d '1 day ago' +%Y%m%d) $(date -u -d '2 days ago' +%Y%m%d) $(date -u -d '3 days ago' +%Y%m%d); do
+            [ -n "$d" ] || continue
+            if curl -fsS -r 0-10 -o /dev/null "https://build.protomaps.com/$d.pmtiles"; then u="https://build.protomaps.com/$d.pmtiles"; break; fi
+          done
+          echo "$u"; time ./pmtiles extract "$u" raw.pmtiles --region=region.geojson --minzoom=10 --maxzoom=15 --download-threads=12 2>&1 | tail -4
+          ls -l raw.pmtiles
+      - name: clean
+        run: |
+          time python tools/build_ports.py clean --src raw.pmtiles --out ports-${{ matrix.area }}.pmtiles --jobs 4
+          ./pmtiles show ports-${{ matrix.area }}.pmtiles | head -30
+      - run: |
+          gh release view ports-vector >/dev/null 2>&1 || gh release create ports-vector --prerelease --title "Harbour detail (vector)" --notes "Zoom 10-15 around ports, rivers and canals. © OpenStreetMap contributors (ODbL), cut from the Protomaps daily build." || true
+          gh release upload ports-vector ports-${{ matrix.area }}.pmtiles --clobber

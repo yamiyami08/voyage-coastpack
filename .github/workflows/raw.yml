@@ -1,0 +1,72 @@
+name: raw-data
+# Public source data kept as release files, so that later steps do not have to fetch it again:
+#   raw-noaa    all NOAA electronic charts (S-57), one zip                    (public domain)
+#   raw-gebco   GEBCO 2026 grid, 15 arc seconds, 8 tiles, compressed GeoTIFF  (public domain)
+#   raw-osm     harbour and sea-mark objects taken out of the OpenStreetMap planet file (ODbL)
+on:
+  workflow_dispatch:
+    inputs:
+      what: { description: "noaa, gebco, osm (comma separated; empty = all)", required: false, default: "" }
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  noaa:
+    if: inputs.what == '' || contains(inputs.what, 'noaa')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - run: |
+          curl -fsSL --retry 6 --retry-all-errors -o noaa-enc.zip https://charts.noaa.gov/ENCs/All_ENCs.zip
+          unzip -l noaa-enc.zip | tail -1
+          gh release view raw-noaa >/dev/null 2>&1 || gh release create raw-noaa --prerelease --title "NOAA electronic charts" --notes "All NOAA ENC (S-57), from charts.noaa.gov, public domain. Get current charts from NOAA for navigation."
+          date -u +%F > noaa-enc.date.txt
+          gh release upload raw-noaa noaa-enc.zip noaa-enc.date.txt --clobber
+  gebco:
+    if: inputs.what == '' || contains(inputs.what, 'gebco')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        ns: ["n90.0_s0.0", "n0.0_s-90.0"]
+        we: ["w-180.0_e-90.0", "w-90.0_e0.0", "w0.0_e90.0", "w90.0_e180.0"]
+    steps:
+      - run: pip install -q rasterio
+      - run: |
+          n=gebco_2026_${{ matrix.ns }}_${{ matrix.we }}
+          curl -fsSL --retry 6 --retry-all-errors -o in.tif "https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/ice_surface_elevation/geotiff/${n}_geotiff.tif"
+          rio convert in.tif "$n.tif" --co COMPRESS=DEFLATE --co PREDICTOR=2 --co TILED=YES --co BLOCKXSIZE=512 --co BLOCKYSIZE=512 --co NUM_THREADS=ALL_CPUS --co ZLEVEL=9
+          rio info "$n.tif"; ls -l
+          gh release view raw-gebco >/dev/null 2>&1 || gh release create raw-gebco --prerelease --title "GEBCO 2026 grid" --notes "GEBCO Compilation Group (2026) GEBCO 2026 Grid, 15 arc seconds, ice surface elevation; same values, recompressed. Public domain." || true
+          gh release upload raw-gebco "$n.tif" --clobber
+  osm:
+    if: inputs.what == '' || contains(inputs.what, 'osm')
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - name: make room
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/powershell /usr/share/miniconda /opt/microsoft /opt/google /usr/lib/jvm /usr/local/julia* "$AGENT_TOOLSDIRECTORY" || true
+          sudo docker system prune -af >/dev/null 2>&1 || true
+          sudo swapoff -a || true; sudo rm -f /swapfile /mnt/swapfile; df -h /
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool aria2 >/dev/null && osmium --version | head -1
+      - name: planet
+        run: |
+          p=$(curl -fsS "https://osm-planet-us-west-2.s3.dualstack.us-west-2.amazonaws.com/?list-type=2&prefix=planet/pbf/$(date -u +%Y)/planet-" | grep -o '<Key>[^<]*osm.pbf</Key>' | sed 's/<[^>]*>//g' | sort | tail -1)
+          [ -n "$p" ] || p=$(curl -fsS "https://osm-planet-us-west-2.s3.dualstack.us-west-2.amazonaws.com/?list-type=2&prefix=planet/pbf/2026/planet-2612" | grep -o '<Key>[^<]*osm.pbf</Key>' | sed 's/<[^>]*>//g' | sort | tail -1)
+          echo "$p" | tee planet.txt
+          time aria2c -q -x16 -s16 -k 64M --file-allocation=none -o planet.osm.pbf "https://osm-planet-us-west-2.s3.dualstack.us-west-2.amazonaws.com/$p"
+          ls -l planet.osm.pbf; df -h /
+      - name: harbours and sea marks
+        run: |
+          time osmium tags-filter planet.osm.pbf -o osm-marine.osm.pbf --overwrite \
+            nwr/seamark:type nwr/man_made=breakwater,groyne,quay,pier,dolphin,lighthouse,beacon,goods_conveyor \
+            nw/man_made=crane,silo,storage_tank nw/waterway=lock_gate,dock,turning_point w/waterway=fairway w/lock=yes nw/mooring \
+            nwr/landuse=harbour,port nwr/industrial=port,shipyard nwr/harbour w/CEMT w/ship=yes,designated w/maxheight:marine
+          ls -l osm-marine.osm.pbf; osmium fileinfo -e osm-marine.osm.pbf | tail -40
+      - run: |
+          gh release view raw-osm >/dev/null 2>&1 || gh release create raw-osm --prerelease --title "OpenStreetMap harbour and sea-mark objects" --notes "© OpenStreetMap contributors, ODbL. Objects taken out of the planet file with osmium tags-filter (see .github/workflows/raw.yml)."
+          gh release upload raw-osm osm-marine.osm.pbf planet.txt --clobber

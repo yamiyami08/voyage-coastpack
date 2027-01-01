@@ -1,0 +1,19 @@
+name: elevation
+# Heights of the land along the coast (zoom 0-10, about 150 m), for a 3D view without internet.
+# Source: Terrain Tiles on AWS (Mapzen terrarium: SRTM, GMTED, ETOPO1 and others). Result: release elev, elev-z10.pmtiles
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy pillow pmtiles requests
+      - run: python tools/build_elev.py --out elev-z10.pmtiles
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view elev >/dev/null 2>&1 || gh release create elev --prerelease --title "Heights along the coast" --notes "Terrarium heights, whole metres, lossless WebP. Source: Terrain Tiles (AWS Open Data) - SRTM, GMTED2010, ETOPO1, and national data sets; attribution: https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+          gh release upload elev elev-z10.pmtiles --clobber
