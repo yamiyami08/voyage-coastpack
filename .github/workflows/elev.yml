@@ -1,6 +1,6 @@
 name: elevation
 # Heights of the land along the coast (zoom 0-10, about 150 m), for a 3D view without internet.
-# Source: Terrain Tiles on AWS (Mapzen terrarium: SRTM, GMTED, ETOPO1 and others). Result: release elev, elev-z10.pmtiles
+# Source: Copernicus DEM GLO-90 on AWS; far inland at zoom 0-9 Terrain Tiles on AWS. Result: release elev, elev-z10.pmtiles
 on:
   workflow_dispatch: {}
 permissions:
@@ -11,9 +11,17 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q numpy pillow pmtiles requests
+      - run: pip install -q numpy pillow pmtiles requests rasterio
       - run: python tools/build_elev.py --out elev-z10.pmtiles
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view elev >/dev/null 2>&1 || gh release create elev --prerelease --title "Heights along the coast" --notes "Terrarium heights, whole metres, lossless WebP. Source: Terrain Tiles (AWS Open Data) - SRTM, GMTED2010, ETOPO1, and national data sets; attribution: https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+          cat > notes.md <<'N'
+          Terrarium heights, whole metres, lossless WebP, zoom 0-10.
+
+          Produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.
+
+          Far inland at zoom 0-9: Terrain Tiles (AWS Open Data) - SRTM, GMTED2010, ETOPO1, and national data sets; attribution: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+          N
+          gh release view elev >/dev/null 2>&1 || gh release create elev --prerelease --title "Heights along the coast" --notes-file notes.md
+          gh release edit elev --notes-file notes.md
           gh release upload elev elev-z10.pmtiles --clobber
