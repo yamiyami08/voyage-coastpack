@@ -6,7 +6,7 @@ name: raw-data
 on:
   workflow_dispatch:
     inputs:
-      what: { description: "noaa, gebco, osm (comma separated; empty = all)", required: false, default: "" }
+      what: { description: "noaa, gebco, osm, reef (comma separated; empty = the first three)", required: false, default: "" }
 permissions:
   contents: write
 env:
@@ -70,3 +70,26 @@ jobs:
       - run: |
           gh release view raw-osm >/dev/null 2>&1 || gh release create raw-osm --prerelease --title "OpenStreetMap harbour and sea-mark objects" --notes "© OpenStreetMap contributors, ODbL. Objects taken out of the planet file with osmium tags-filter (see .github/workflows/raw.yml)."
           gh release upload raw-osm osm-marine.osm.pbf planet.txt --clobber
+  reef:
+    if: contains(inputs.what, 'reef')
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - name: make room
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/powershell /usr/share/miniconda /opt/microsoft /opt/google /usr/lib/jvm /usr/local/julia* "$AGENT_TOOLSDIRECTORY" || true
+          sudo docker system prune -af >/dev/null 2>&1 || true
+          sudo swapoff -a || true; sudo rm -f /swapfile /mnt/swapfile; df -h /
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool aria2 >/dev/null && osmium --version | head -1
+      - name: planet
+        run: |
+          p=$(curl -fsS "https://osm-planet-us-west-2.s3.dualstack.us-west-2.amazonaws.com/?list-type=2&prefix=planet/pbf/$(date -u +%Y)/planet-" | grep -o '<Key>[^<]*osm.pbf</Key>' | sed 's/<[^>]*>//g' | sort | tail -1)
+          [ -n "$p" ] || p=$(curl -fsS "https://osm-planet-us-west-2.s3.dualstack.us-west-2.amazonaws.com/?list-type=2&prefix=planet/pbf/2026/planet-2612" | grep -o '<Key>[^<]*osm.pbf</Key>' | sed 's/<[^>]*>//g' | sort | tail -1)
+          echo "$p" | tee planet.txt
+          time aria2c -q -x16 -s16 -k 64M --file-allocation=none -o planet.osm.pbf "https://osm-planet-us-west-2.s3.dualstack.us-west-2.amazonaws.com/$p"
+          ls -l planet.osm.pbf; df -h /
+      - name: reefs, sandbanks, tidal flats
+        run: |
+          time osmium tags-filter planet.osm.pbf -o osm-reef.osm.pbf --overwrite nwr/natural=reef,shoal wr/wetland=tidalflat
+          ls -l osm-reef.osm.pbf; osmium fileinfo -e osm-reef.osm.pbf | tail -40
+      - run: gh release upload raw-osm osm-reef.osm.pbf --clobber
