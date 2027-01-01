@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build: { description: "Protomaps daily build (YYYYMMDD; empty = yesterday)", required: false, default: "" }
+      areas: { description: "Areas to cut, as a JSON list", required: false, default: '["ap","en","ms","na","sa"]' }
 permissions:
   contents: write
 jobs:
@@ -14,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        area: [ap, en, ms, na, sa]
+        area: ${{ fromJSON(inputs.areas) }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -25,16 +26,23 @@ jobs:
           df -h / | tail -1
       - name: cut
         run: |
-          python tools/build_ports.py region --area ${{ matrix.area }} --out region.geojson
+          P=16; python tools/build_ports.py region --area ${{ matrix.area }} --parts $P --out region
           for d in "${{ inputs.build }}" $(date -u -d '1 day ago' +%Y%m%d) $(date -u -d '2 days ago' +%Y%m%d) $(date -u -d '3 days ago' +%Y%m%d); do
             [ -n "$d" ] || continue
             if curl -fsS -r 0-10 -o /dev/null "https://build.protomaps.com/$d.pmtiles"; then u="https://build.protomaps.com/$d.pmtiles"; break; fi
           done
-          echo "$u"; time ./pmtiles extract "$u" raw.pmtiles --region=region.geojson --minzoom=10 --maxzoom=15 --download-threads=12 2>&1 | tail -4
-          ls -l raw.pmtiles
+          echo "$u"; for r in region-*.geojson; do
+            o=${r/region/raw}; o=${o/geojson/pmtiles}
+            for t in 1 2 3 4 5 6; do
+              if ./pmtiles extract "$u" $o --region=$r --minzoom=10 --maxzoom=15 --download-threads=8 --overfetch=0.2 > cut.log 2>&1; then break; fi
+              tail -c 300 cut.log; echo; mv $o broken.pmtiles || true; sleep $((t * 20))
+            done
+            ls -l $o
+          done
+          df -h / | tail -1
       - name: clean
         run: |
-          time python tools/build_ports.py clean --src raw.pmtiles --out ports-${{ matrix.area }}.pmtiles --jobs 4
+          time python tools/build_ports.py clean --src raw-*.pmtiles --out ports-${{ matrix.area }}.pmtiles --jobs 4
           ./pmtiles show ports-${{ matrix.area }}.pmtiles | head -30
       - run: |
           gh release view ports-vector >/dev/null 2>&1 || gh release create ports-vector --prerelease --title "Harbour detail (vector)" --notes "Zoom 10-15 around ports, rivers and canals. © OpenStreetMap contributors (ODbL), cut from the Protomaps daily build." || true

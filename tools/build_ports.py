@@ -1,15 +1,17 @@
 """Harbour detail (streets, quays, buildings, land use, water) as vector tiles, zoom 10-15, around every port of the
 NGA World Port Index and along the rivers and canals that lead to them.
 
-    python tools/build_ports.py region --area ap --out region.geojson
-    python tools/build_ports.py clean --src raw.pmtiles --out ports-ap.pmtiles --jobs 4
+    python tools/build_ports.py region --area ap --parts 12 --out region      writes region-00.geojson ...
+    python tools/build_ports.py clean --src raw-*.pmtiles --out ports-ap.pmtiles --jobs 4
 
-``region`` writes the polygon for ``pmtiles extract``; ``clean`` drops the layers a voyage map does not use.
+``region`` writes the polygons for ``pmtiles extract`` (several small ones: a cut that breaks off is simply repeated);
+``clean`` joins the pieces and drops the layers a voyage map does not use.
 Source tiles: Protomaps daily build of OpenStreetMap (ODbL). Needs shapely and pmtiles.
 """
 import argparse
 import collections
 import gzip
+import heapq
 import json
 import math
 import multiprocessing
@@ -56,11 +58,19 @@ def cells(which: str) -> set[tuple[int, int]]:
     return found
 
 
-def region(which: str, out: Path) -> None:
+def region(which: str, parts: int, out: Path) -> None:
+    from pmtiles.tile import zxy_to_tileid
+    every = sorted(cells(which), key=lambda c: zxy_to_tileid(Z, *c))    # neighbours stay together
+    for k in range(parts):
+        polygon(every[k * len(every) // parts:(k + 1) * len(every) // parts], Path(f"{out}-{k:02d}.geojson"))
+    print(which, len(every), "cells", parts, "parts")
+
+
+def polygon(chosen: list[tuple[int, int]], out: Path) -> None:
     from shapely.geometry import box, mapping
     from shapely.ops import unary_union
     rows = collections.defaultdict(list)
-    for x, y in cells(which):
+    for x, y in chosen:
         rows[y].append(x)
 
     def lon(x):
@@ -79,7 +89,6 @@ def region(which: str, out: Path) -> None:
             boxes.append(box(lon(a) + e, lat(y + 1) + e, lon(b + 1) - e, lat(y) - e))
             a = b = x
     out.write_text(json.dumps(mapping(unary_union([b.buffer(2e-7, join_style=2) for b in boxes]))))
-    print(which, sum(map(len, rows.values())), "cells", len(boxes), "boxes")
 
 
 def strip(data: bytes) -> bytes:
@@ -123,19 +132,28 @@ def _clean(item):
     return item[0], strip(item[1])
 
 
-def clean(src: Path, out: Path, jobs: int) -> None:
+def clean(src: list[Path], out: Path, jobs: int) -> None:
     from pmtiles.reader import MmapSource, Reader, all_tiles
     from pmtiles.tile import zxy_to_tileid
     from pmtiles.writer import Writer
     started = time.time()
-    with src.open("rb") as file, out.open("wb") as target:
-        source = MmapSource(file)
-        reader = Reader(source)
-        header, meta = reader.header(), reader.metadata()
+    sources = [MmapSource(path.open("rb")) for path in src]
+    heads = [Reader(s).header() for s in sources]
+    header, meta = dict(heads[0]), Reader(sources[0]).metadata()
+    for key, pick in (("min_lon_e7", min), ("min_lat_e7", min), ("max_lon_e7", max), ("max_lat_e7", max)):
+        header[key] = pick(h[key] for h in heads)
+
+    def joined():
+        last = -1
+        for key, data in heapq.merge(*(((zxy_to_tileid(*zxy), data) for zxy, data in all_tiles(s)) for s in sources),
+                                     key=lambda item: item[0]):
+            if key != last:                                # a parent tile can be in two pieces
+                yield key, data
+            last = key
+    with out.open("wb") as target:
         writer, n = Writer(target), 0
-        tiles = ((zxy_to_tileid(*zxy), data) for zxy, data in all_tiles(source))
         with multiprocessing.Pool(jobs) as pool:
-            for key, data in pool.imap(_clean, tiles, chunksize=500):
+            for key, data in pool.imap(_clean, joined(), chunksize=500):
                 if data:
                     writer.write_tile(key, data)
                 n += 1
@@ -155,10 +173,11 @@ if __name__ == "__main__":
     s = p.add_subparsers(dest="command", required=True)
     r = s.add_parser("region")
     r.add_argument("--area", required=True)
+    r.add_argument("--parts", type=int, default=1)
     r.add_argument("--out", type=Path, required=True)
     c = s.add_parser("clean")
-    c.add_argument("--src", type=Path, required=True)
+    c.add_argument("--src", type=Path, nargs="+", required=True)
     c.add_argument("--out", type=Path, required=True)
     c.add_argument("--jobs", type=int, default=4)
     args = p.parse_args()
-    region(args.area, args.out) if args.command == "region" else clean(args.src, args.out, args.jobs)
+    region(args.area, args.parts, args.out) if args.command == "region" else clean(args.src, args.out, args.jobs)
