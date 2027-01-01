@@ -264,7 +264,7 @@ def main():
             return np.column_stack(((q[:, 0] + 180) / 360 * side, (1 - np.arcsinh(np.tan(np.radians(la))) / np.pi) / 2 * side))
         shapes = shapely.transform(shapely.from_wkb(wkb), pixels)
         land = (shapes, shapely.STRtree(shapes))
-        setup = (sources, land, str(args.blue.resolve()), str(args.hd.resolve()) if args.hd else None)
+        setup = (sources, land, str(args.blue.resolve()) if args.blue else None, str(args.hd.resolve()) if args.hd else None)
         with multiprocessing.get_context("fork").Pool(args.jobs, start, setup) as pool:
             if args.what == "edge":
                 inner = set(keys)
