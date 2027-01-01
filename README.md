@@ -57,3 +57,25 @@ Great Lakes, ports away from the coast and bays and islands that only the detail
   CC BY-NC 4.0 (not for commercial use)
 - `raw-noaa`, `raw-gebco`, `raw-osm`: public source data, kept for later steps. `raw-osm` holds the sea marks and harbour
   structures (`osm-marine.osm.pbf`) and reefs, sandbanks and tidal flats (`osm-reef.osm.pbf`) taken out of the planet file
+
+## Aerial photographs: who made them, and the terms
+
+| Area | Licence | Credit to show |
+|---|---|---|
+| Australia: Queensland | CC BY-NC 4.0 | © State of Queensland 2026 (CC BY-NC 4.0) |
+| Belgium: Flanders | Modellicentie gratis hergebruik Vlaanderen 1.0 | © Digitaal Vlaanderen - Orthofotomozaïek Vlaanderen (gratis hergebruik) |
+| Canada: Quebec | CC BY 4.0 | © Gouvernement du Québec (CC BY 4.0) |
+| Croatia | Otvorena dozvola (open licence, data.gov.hr) | Državna geodetska uprava, geoportal.dgu.hr (Otvorena dozvola) |
+| Estonia | Estonian Land and Spatial Development Board open data licence | Orthophoto: Republic of Estonia Land and Spatial Development Board 2026 |
+| France | Licence Ouverte / Etalab 2.0 | © IGN BD ORTHO (Licence Ouverte 2.0) |
+| Germany: Lower Saxony | CC BY 4.0 | © GeoBasis-DE/LGLN 2026 (CC BY 4.0) |
+| Germany: Mecklenburg-Vorpommern | CC BY 4.0 | © GeoBasis-DE/M-V 2026 (CC BY 4.0) |
+| Japan | 国土地理院コンテンツ利用規約 (source to be named) | 国土地理院 地理院タイル（全国最新写真） https://maps.gsi.go.jp/development/ichiran.html |
+| Netherlands | CC BY 4.0 | © Beeldmateriaal Nederland, PDOK (CC BY 4.0) |
+| Portugal | CC BY 4.0 | © Direção-Geral do Território, Ortofotos 2018 (CC BY 4.0) |
+| Slovenia | CC BY 4.0 | Geodetska uprava Republike Slovenije, DOF025 (CC BY 4.0) |
+| Spain | CC BY 4.0 | PNOA cedido por © Instituto Geográfico Nacional, scne.es (CC BY 4.0) |
+| United States | Public domain | USDA NAIP, USGS The National Map (public domain) |
+| Uruguay | Licencia de Datos Abiertos - Uruguay | © IDEuy, Ortoimágenes 2017-2018 (Licencia de Datos Abiertos - Uruguay) |
+
+Queensland is for non-commercial use only. The United States pack covers the conterminous states (NAIP). Places left out because the server could not be reached or a key is needed are marked `off` in `data/air_sources.json`.
